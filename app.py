@@ -15,6 +15,19 @@ from typing import Any, Dict, Optional, Tuple
 
 import gradio as gr
 import gradio_client.utils
+import starlette.templating
+
+# Patch Starlette >= 1.0 TemplateResponse signature for Gradio 4 compatibility
+_orig_template_response = starlette.templating.Jinja2Templates.TemplateResponse
+def _compat_template_response(self: Any, *args: Any, **kwargs: Any) -> Any:
+    if len(args) >= 2 and isinstance(args[0], str) and isinstance(args[1], dict) and "request" in args[1]:
+        import inspect
+        params = list(inspect.signature(_orig_template_response).parameters.keys())
+        if len(params) >= 2 and params[1] == "request":
+            return _orig_template_response(self, args[1]["request"], args[0], args[1], *args[2:], **kwargs)
+    return _orig_template_response(self, *args, **kwargs)
+
+starlette.templating.Jinja2Templates.TemplateResponse = _compat_template_response
 
 # Patch Pydantic v2 boolean additionalProperties schema handling in Gradio 4
 _orig_json_schema_to_python_type = gradio_client.utils._json_schema_to_python_type
