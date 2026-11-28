@@ -179,5 +179,26 @@ python3 -m unittest discover tests -v
 
 ---
 
+## ☁️ Render Deployment
+
+The repository includes a production-ready [Dockerfile](Dockerfile) and [render.yaml](render.yaml) for one-click deployment on **Render**:
+
+1. **Create a Web Service on Render**:
+   - Connect your GitHub repository (`audio-grounded-whiteboard-annotator`).
+   - Render automatically detects the `Dockerfile` (includes `ffmpeg`, `libgl1`, and `fonts-dejavu-core`) or `render.yaml` Blueprint.
+   - `app.py` binds to `0.0.0.0` and reads `$PORT` automatically (falling back to `7860` locally).
+2. **Configure Environment Variables in Render Dashboard**:
+   - `GEMINI_API_KEY` *(Required — paste your Google AI Studio key)*
+   - `GEMINI_MODEL` *(Default: `gemini-3.8-flash`)*
+   - `DEFAULT_FPS` *(Recommended on Render Free Tier: `15` or `20` for faster rendering)*
+   - `STROKE_TILT_DEG` *(Default: `-2.2`)*
+   - `ANNOTATION_SYNC_DELAY_SEC` *(Default: `0.0`)*
+   - `GRADIO_ANALYTICS_ENABLED` *(Set to `False`)*
+3. **Free-Tier Rendering & Timeout Notes**:
+   - Render's free tier has `512 MB` RAM and spins down after inactivity (first request may take ~30–50s to wake).
+   - Keeping `DEFAULT_FPS=15` or `20` and using concise audio clips ensures fast H.264/AAC encoding well within request timeouts.
+
+---
+
 ## 📄 License
 Created for the Physics Wallah internship assignment. Open for academic and engineering evaluation.

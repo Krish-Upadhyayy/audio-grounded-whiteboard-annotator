@@ -345,5 +345,6 @@ grounds them in clear margins, and renders an animated handwritten solution vide
 if __name__ == "__main__":
     app = create_gradio_app()
     port = int(os.getenv("PORT", "7860"))
-    print(f"[*] Starting Physics Wallah Annotation System web server on http://127.0.0.1:{port}...")
-    app.launch(server_name="127.0.0.1", server_port=port, share=False, show_api=False)
+    server_name = os.getenv("GRADIO_SERVER_NAME", "0.0.0.0")
+    print(f"[*] Starting Physics Wallah Annotation System web server on http://{server_name}:{port}...")
+    app.launch(server_name=server_name, server_port=port, share=False, show_api=False)

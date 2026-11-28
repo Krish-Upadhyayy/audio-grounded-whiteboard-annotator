@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: audio-grounded-whiteboard-annotator
+    runtime: docker
+    plan: free
+    envVars:
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-3.8-flash
+      - key: DEFAULT_FPS
+        value: "20"
+      - key: STROKE_TILT_DEG
+        value: "-2.2"
+      - key: ANNOTATION_SYNC_DELAY_SEC
+        value: "0.0"
+      - key: GRADIO_ANALYTICS_ENABLED
+        value: "False"
+      - key: LOG_LEVEL
+        value: INFO
