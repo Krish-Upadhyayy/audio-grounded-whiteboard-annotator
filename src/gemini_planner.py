@@ -385,7 +385,7 @@ def plan_annotations(
                         response_schema=AnnotationPlan,
                         temperature=0.2,
                         max_output_tokens=4096,
-                        thinking_config=types.ThinkingConfig(thinking_budget=512),
+                        thinking_config=types.ThinkingConfig(thinking_budget=0),
                     ),
                 )
                 break
@@ -394,6 +394,9 @@ def plan_annotations(
                 is_rate_limit = "429" in err_str or "resource_exhausted" in err_str or "quota" in err_str
                 is_transient = (
                     "503" in err_str
+                    or "504" in err_str
+                    or "deadline" in err_str
+                    or "timed out" in err_str
                     or "unavailable" in err_str
                     or "high demand" in err_str
                     or "500" in err_str
@@ -457,7 +460,7 @@ def plan_annotations(
                                     response_schema=AnnotationPlan,
                                     temperature=0.2,
                                     max_output_tokens=4096,
-                                    thinking_config=types.ThinkingConfig(thinking_budget=512),
+                                    thinking_config=types.ThinkingConfig(thinking_budget=0),
                                 ),
                             )
                             break
