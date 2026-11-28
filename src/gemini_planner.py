@@ -305,7 +305,7 @@ def plan_annotations(
     api_key = config.require_gemini_api_key()
     client = genai.Client(
         api_key=api_key,
-        http_options=types.HttpOptions(timeout=120_000),
+        http_options=types.HttpOptions(timeout=60_000),
     )
 
     # Determine image MIME type

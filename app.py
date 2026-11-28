@@ -75,9 +75,9 @@ def process_annotation(
 
     # 1. Input Validation
     if not image_file:
-        raise gr.Error("Please upload a question image or PDF document.")
+        return None, None, "### ❌ Validation Error\nPlease upload a question image or PDF document."
     if not audio_file:
-        raise gr.Error("Please upload a teacher narration audio or MPEG file.")
+        return None, None, "### ❌ Validation Error\nPlease upload a teacher narration audio or MPEG file."
 
     progress(0.05, desc="[1/4] Validating media files and inspecting geometry...")
     try:
@@ -97,9 +97,9 @@ def process_annotation(
         img_meta = inspect_image(effective_img)
         aud_meta = inspect_audio(valid_aud)
     except ValidationError as ve:
-        raise gr.Error(f"Validation Error: {ve}") from ve
+        return None, None, f"### ❌ Validation Error\n{ve}"
     except Exception as e:
-        raise gr.Error(f"Error inspecting media: {e}") from e
+        return None, None, f"### ❌ Error Inspecting Media\n{e}"
 
     # 2. Multimodal Planning with Gemini & Disk Cache
     progress(0.25, desc="[2/4] Planning explanation steps with Gemini (checking cache)...")
@@ -133,19 +133,22 @@ def process_annotation(
                     plan = AnnotationPlan.model_validate(json.load(f))
                 cache_status_msg = "⚠️ Gemini API key not configured; using verified local plan for sample asset"
             else:
-                raise gr.Error(
-                    "GEMINI_API_KEY is not configured! Please paste your real key into '.env' and restart app.py."
-                ) from ve
+                return (
+                    None,
+                    None,
+                    "### ❌ Configuration Error\n`GEMINI_API_KEY` is not configured! Add your key in `.env` (local) or Render **Environment** variables.",
+                )
         else:
-            raise gr.Error(f"AI Planning Error: {ve}") from ve
+            return None, None, f"### ❌ AI Planning Error\n{ve}"
     except Exception as exc:
         err_msg = str(exc)
         if "429" in err_msg or "quota" in err_msg.lower():
-            raise gr.Error(
-                "Gemini API rate limit reached (429). The system caches previous requests; "
-                "you can uncheck 'Force Re-query' to use cached plans or wait a few moments."
-            ) from exc
-        raise gr.Error(f"AI Planning Error: {exc}") from exc
+            return (
+                None,
+                None,
+                "### ❌ Gemini API Rate Limit (429)\nFree-tier rate limit reached. Wait ~60 seconds and try again, or uncheck **Force Re-query** to use cached plans.",
+            )
+        return None, None, f"### ❌ AI Planning Error\n`{err_msg}`"
 
     # Apply user-selected style overrides to the plan
     extracted_hex = pen_color_choice.split()[0].strip()
@@ -182,7 +185,7 @@ def process_annotation(
             progress_callback=on_render_progress,
         )
     except Exception as render_err:
-        raise gr.Error(f"Video Rendering Error: {render_err}") from render_err
+        return None, None, f"### ❌ Video Rendering Error\n`{render_err}`"
 
     progress(1.0, desc="Complete! Video ready.")
     total_time = time.time() - start_time
@@ -336,7 +339,7 @@ grounds them in clear margins, and renders an animated handwritten solution vide
                 label="Click to load pre-verified sample numerical (Kinematics 1D)",
             )
 
-        # Wire Up Button Click
+        # Wire Up Button Click (minimal progress avoids duplicate loaders across output components)
         generate_btn.click(
             fn=process_annotation,
             inputs=[
@@ -350,6 +353,7 @@ grounds them in clear margins, and renders an animated handwritten solution vide
                 force_refresh_chk,
             ],
             outputs=[output_video, json_output, status_box],
+            show_progress="minimal",
         )
 
     return demo
