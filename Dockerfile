@@ -3,7 +3,8 @@ FROM python:3.11-slim
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     GRADIO_ANALYTICS_ENABLED=False \
-    GRADIO_SERVER_NAME=0.0.0.0
+    GRADIO_SERVER_NAME=0.0.0.0 \
+    DEFAULT_FPS=15
 
 # Install FFmpeg, OpenCV runtime libs, and clean cross-platform fonts
 RUN apt-get update && apt-get install -y --no-install-recommends \

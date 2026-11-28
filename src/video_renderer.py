@@ -96,6 +96,28 @@ def render_annotated_video(
     img_meta = inspect_image(effective_img_path)
     aud_meta = inspect_audio(valid_aud_path)
 
+    # Cap oversized 2K/4K slides to 1280px max width (720p HD) for fast, low-memory H.264 encoding
+    max_render_w = 1280
+    if base_image.width > max_render_w:
+        scale = float(max_render_w) / float(base_image.width)
+        new_w = max_render_w
+        new_h = max(2, int(round(base_image.height * scale)))
+        base_image = base_image.resize((new_w, new_h), Image.Resampling.LANCZOS)
+        # Scale content_bbox proportionally so layout grounding stays exact
+        cb = img_meta.content_bbox
+        from src.media_loader import ContentBoundingBox
+        scaled_cb = ContentBoundingBox(
+            x_min=int(round(cb.x_min * scale)),
+            y_min=int(round(cb.y_min * scale)),
+            x_max=int(round(cb.x_max * scale)),
+            y_max=int(round(cb.y_max * scale)),
+            content_width=int(round(cb.content_width * scale)),
+            content_height=int(round(cb.content_height * scale)),
+            whitespace_ratio=cb.whitespace_ratio,
+        )
+    else:
+        scaled_cb = img_meta.content_bbox
+
     # Ensure width and height are even numbers (required by libx264 YUV420p)
     width, height = base_image.size
     if width % 2 != 0 or height % 2 != 0:
@@ -107,7 +129,7 @@ def render_annotated_video(
     grounder = LayoutGrounder(
         img_width=width,
         img_height=height,
-        content_bbox=img_meta.content_bbox,
+        content_bbox=scaled_cb,
     )
     grounded_steps = grounder.ground_steps(plan.steps)
 
@@ -153,9 +175,13 @@ def render_annotated_video(
         "-c:v",
         "libx264",
         "-preset",
-        "fast",
+        "veryfast",
+        "-tune",
+        "stillimage",
         "-crf",
-        "18",  # High quality
+        "21",  # Crisp whiteboard quality with low memory/CPU overhead
+        "-threads",
+        "2",
         "-pix_fmt",
         "yuv420p",  # Broadest device and browser compatibility
         "-movflags",
