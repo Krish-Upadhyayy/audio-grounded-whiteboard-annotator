@@ -29,10 +29,11 @@ RUN pip install --no-cache-dir --upgrade pip && \
         "pypdfium2>=4.0.0" \
         "pydantic>=2.0.0" \
         "huggingface_hub<0.26.0" \
-        "fastapi<0.113.0" \
-        "starlette<0.39.0" \
-        "gradio>=4.0.0,<5.0.0" && \
-    pip install --no-cache-dir "google-genai>=1.0.0" "websockets>=13.0.0"
+        "fastapi==0.128.8" \
+        "starlette==0.49.3" \
+        "gradio==4.44.1" && \
+    pip install --no-cache-dir "google-genai>=1.0.0" "websockets>=13.0.0" && \
+    python3 -c "import starlette, gradio; assert starlette.__version__ == '0.49.3', starlette.__version__"
 
 COPY . .
 
